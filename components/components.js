@@ -7,6 +7,64 @@
   const script = document.currentScript;
   const prefix = script ? (script.getAttribute('data-prefix') || './') : './';
 
+  // Text size: the nav menu sets --text-scale, which multiplies --p-size.
+  // Applied before the nav loads so a saved choice shows as early as possible.
+  const TEXT_SCALE_KEY = 'textScale';
+
+  const TEXT_SCALES = ['0.75', '1', '1.5', '2'];
+
+  // Anything outside the current options (e.g. a value saved from an older set) falls back to default.
+  function readTextScale() {
+    let saved = null;
+    try { saved = localStorage.getItem(TEXT_SCALE_KEY); } catch (e) { /* storage blocked */ }
+    return TEXT_SCALES.includes(saved) ? saved : '1';
+  }
+
+  function applyTextScale(scale) {
+    document.documentElement.style.setProperty('--text-scale', scale);
+    document.querySelectorAll('[data-text-scale]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-text-scale') === scale));
+    });
+  }
+
+  applyTextScale(readTextScale());
+
+  function closeTextSizeMenu() {
+    const toggle = document.getElementById('textSizeToggle');
+    const panel  = document.getElementById('textSizeMenu');
+    if (panel) panel.hidden = true;
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function initTextSize() {
+    const toggle = document.getElementById('textSizeToggle');
+    const panel  = document.getElementById('textSizeMenu');
+
+    document.querySelectorAll('[data-text-scale]').forEach(b => {
+      b.addEventListener('click', () => {
+        const scale = b.getAttribute('data-text-scale');
+        try { localStorage.setItem(TEXT_SCALE_KEY, scale); } catch (e) { /* storage blocked */ }
+        applyTextScale(scale);
+      });
+    });
+    applyTextScale(readTextScale());
+
+    if (!toggle || !panel) return;
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !panel.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); }
+    });
+  }
+
   function resolveLinks(container) {
     container.querySelectorAll('[data-link]').forEach(a => {
       a.href = prefix + a.getAttribute('data-link');
@@ -46,17 +104,21 @@
 
     const btn = document.getElementById('hamburger');
     if (btn && menu) {
-      btn.addEventListener('click', () => {
-        btn.classList.toggle('open');
-        menu.classList.toggle('open');
-      });
+      // The hamburger menu covers the text size button's spot, so the nav
+      // carries menu-open to hide that button (and its panel) meanwhile.
+      const setMenuOpen = (open) => {
+        btn.classList.toggle('open', open);
+        menu.classList.toggle('open', open);
+        if (nav) nav.classList.toggle('menu-open', open);
+        if (open) closeTextSizeMenu();
+      };
+      btn.addEventListener('click', () => setMenuOpen(!menu.classList.contains('open')));
       menu.querySelectorAll('a').forEach(a => {
-        a.addEventListener('click', () => {
-          btn.classList.remove('open');
-          menu.classList.remove('open');
-        });
+        a.addEventListener('click', () => setMenuOpen(false));
       });
     }
+
+    initTextSize();
 
     window.dispatchEvent(new Event('componentsLoaded'));
   });

@@ -84,6 +84,22 @@
           always be removed to up the sense of danger; otherwise this 'realistic' outcome would feel robotic and
           likely be experienced as unfair.</p>
       </section><!-- /step-1-1 -->
+
+      <section class="step reveal" id="step-1-2">
+        <h2 class="step-title">Enemy Responsiveness</h2>
+        <div class="two-col">
+          <div class="media-placeholder" data-label="enemy retaliating after being shot">
+            <video src="../blog media/pass-blog/Retaliation.mp4" autoplay loop muted playsinline></video>
+          </div>
+          <div class="two-col-text">
+            <p>The enemy before had no behavior change upon being shot, now it goes straight to investigating, or
+              straight into attacking if the player is already within the vision cone.</p>
+            <p>With the way that the behavior cascade is ordered, the enemy starts their investigation movement by
+              turning toward their attacker, so if the player has not moved behind cover, they are valid to trigger
+              switching into the attacking state.</p>
+          </div>
+        </div>
+      </section><!-- /step-1-2 -->
     </div><!-- /blog-article -->
   </div><!-- /page -->
 
@@ -112,9 +128,34 @@
           are many state specific properties that need to be restored. For example, if an agent is travelling from
           their third patrol point to their fourth and they get rewound behind the third point, they will need to
           correctly reassign the third patrol point as their movement target.</p>
+        <p>Everything that makes up an enemy's "mind" (AI state, awareness, vision meter, last known player location,
+          patrol index, its current movement job and so on) moved out of loose member variables into one
+          <code>FEnemyBrainState</code>.</p>
         <div class="media-placeholder" data-label="rewind state restoration">
           <video src="../blog media/pass-blog/Rewind_States.mp4" autoplay loop muted playsinline></video>
         </div>
+        <!-- TODO: FEnemyBrainState code block -->
+        <p>I am logging these records every frame for 5 seconds (the maximum rewind duration). Rewinding pops whole
+          ticks, so everything that happened in the same frame is undone together. During the rewind, restoring only
+          writes values. It doesn't trigger any behavior, so enemies don't re-plan paths or restart scans dozens of
+          times before the rewind ends.</p>
+        <ul>
+          <li>When the rewind ends, each enemy resyncs once:
+            <ul>
+              <li>its AI clock is wound back</li>
+              <li>its old path is thrown away and re-planned from where it now stands</li>
+              <li>a scan restarts from its current facing</li>
+              <li>walk speed and the fire timer are reset</li>
+            </ul>
+          </li>
+          <li>Damage and death are undone:
+            <ul>
+              <li>Rewinding past a hit gives the health back.</li>
+              <li>Rewinding past a killing blow revives the enemy: the ragdoll ends, the body snaps back onto its
+                capsule, collision and walking come back, and its AI picks up where it was before it died.</li>
+            </ul>
+          </li>
+        </ul>
       </section><!-- /step-2-2 -->
 
       <section class="step reveal" id="step-2-3">
@@ -123,19 +164,34 @@
           <div class="media-placeholder" data-label="low-quality Stick Studio Pro mockup of agents dragged backwards">
             <video src="../blog media/pass-blog/Pull_Back_Animation.mp4" autoplay loop muted playsinline></video>
           </div>
-          <p class="two-col-text">
-            Now, we need to address the 'ice skating'. The agents move backwards correctly, but they don't look like
-            they are going in reverse. So, we need to play their animations in reverse while they are being restored to
-            previous conditions. This means we need to take into account what behaviors they were performing, since most
-            of the animations are triggered by the animgraph or functions like <code>fire()</code>, the observer will
-            need to know the specific animations played.
-            <br><br>
-            However there is a second, much cheaper option. Instead of making it look
-            "realistic", I could lean into the paranatural aspect of this ability and make the bodies look as if they
-            are being dragged backwards through space; by an unseen force. I made a very low-quality animation in Stick
-            Studio Pro to show an example of what I am talking about (the one on the left).</p>
+          <div class="two-col-text">
+            <p>Now, we need to address the 'ice skating'. The agents move backwards correctly, but they don't look like
+              they are going in reverse. So, we need to play their animations in reverse while they are being restored to
+              previous conditions. This means we need to take into account what behaviors they were performing, since most
+              of the animations are triggered by the animgraph or functions like <code>fire()</code>, the observer will
+              need to know the specific animations played.</p>
+            <p>However there is a second, much cheaper option. Instead of making it look "realistic", I could lean into
+              the paranatural aspect of this ability and make the bodies look as if they are being dragged backwards
+              through space by an unseen force. I made a very low-quality animation in Stick Studio Pro to show an
+              example of what I am talking about.</p>
+          </div>
         </div>
       </section><!-- /step-2-3 -->
+
+      <section class="step reveal" id="step-2-4">
+        <h2 class="step-title">Demonstrations</h2>
+        <p>I started with the fall loop animation for <code>UE5_Manny</code> and altered the SK mesh to appear like the
+          body is falling backwards. Below is the fall back animation (left) and a demonstration of the rewind from
+          death (right).</p>
+        <div class="two-col">
+          <div class="media-placeholder" data-label="fall back loop animation">
+            <video src="../blog media/pass-blog/Fall_Back_Loop.mp4" autoplay loop muted playsinline></video>
+          </div>
+          <div class="media-placeholder" data-label="rewinding from death">
+            <video src="../blog media/pass-blog/Death_Rewind.mp4" autoplay loop muted playsinline></video>
+          </div>
+        </div>
+      </section><!-- /step-2-4 -->
     </div><!-- /blog-article -->
   </div><!-- /page -->
 
